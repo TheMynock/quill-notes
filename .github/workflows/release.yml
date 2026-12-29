@@ -35,20 +35,21 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libgtk-3-dev
+          sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev
 
       - name: Build (Windows)
         if: runner.os == 'Windows'
+        shell: bash
         run: |
           cargo build --release --locked
-          mkdir dist
+          mkdir -p dist
           cp target/release/QuillNotes.exe "dist/${{ matrix.artifact }}"
 
       - name: Build (Linux)
         if: runner.os == 'Linux'
         run: |
           cargo build --release --locked
-          mkdir dist
+          mkdir -p dist
           cp target/release/QuillNotes "dist/${{ matrix.artifact }}"
 
       - name: Build (macOS)
@@ -57,31 +58,25 @@ jobs:
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
           cargo build --release --locked --target aarch64-apple-darwin
           cargo build --release --locked --target x86_64-apple-darwin
-          mkdir dist
+          mkdir -p dist
           lipo -create \
             target/aarch64-apple-darwin/release/QuillNotes \
             target/x86_64-apple-darwin/release/QuillNotes \
             -output "dist/${{ matrix.artifact }}"
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload build file
+        uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
           path: dist/${{ matrix.artifact }}
 
-  release:
-    name: Upload to release
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-
-      - name: Upload assets
+      - name: Add file to release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release upload "$TAG" dist/* --clobber
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Quill Notes ${TAG#v}" --generate-notes
+          gh release upload "$TAG" "dist/${{ matrix.artifact }}" --clobber
