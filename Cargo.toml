@@ -21,6 +21,11 @@ rfd = { version = "0.18", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
+# On Linux, rfd needs a file dialog backend. The portal backend uses the
+# desktop's own file dialog and needs no GTK libraries at build time.
+[target.'cfg(target_os = "linux")'.dependencies]
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal", "wayland"] }
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
