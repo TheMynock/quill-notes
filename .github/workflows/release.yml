@@ -24,7 +24,7 @@ jobs:
             os: ubuntu-latest
             artifact: QuillNotes-linux-x64
           - name: macOS universal
-            os: macos-latest
+            os: macos-15-intel
             artifact: QuillNotes-macos-universal
     steps:
       - uses: actions/checkout@v4
